@@ -1,21 +1,3 @@
-const button = document.querySelector('#copy-source')
-const status = document.querySelector('#copy-status')
-
-button.addEventListener('click', async () => {
-  const address = document.querySelector('#source-address').textContent
-  try {
-    await navigator.clipboard.writeText(address)
-    status.textContent = 'Source URL copied.'
-  } catch {
-    const selection = window.getSelection()
-    const range = document.createRange()
-    range.selectNodeContents(document.querySelector('#source-address'))
-    selection.removeAllRanges()
-    selection.addRange(range)
-    status.textContent = 'Select and copy the source URL above.'
-  }
-})
-
 async function showReleases() {
   try {
     const response = await fetch('/source.json')
@@ -30,7 +12,9 @@ async function showReleases() {
       link.textContent = `Download IPA · ${version.version} (${version.buildVersion})`
       target.replaceChildren(link)
       if (channel === 'stable') {
-        document.querySelector('#minimum-os').textContent = version.minOSVersion
+        for (const element of document.querySelectorAll('.minimum-os')) {
+          element.textContent = version.minOSVersion
+        }
       }
     }
   } catch {
