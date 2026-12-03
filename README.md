@@ -1,74 +1,79 @@
 # OpenTubeX SideStore repository
 
-This repository publishes the official iPhone and iPad app source at
-[sidestore.opentubex.org](https://sidestore.opentubex.org). It contains the
-stable beta app and a separately installable nightly app, each with its own
-settings and library.
+The OpenTubeX iPhone and iPad apps as a SideStore source at
+[sidestore.opentubex.org](https://sidestore.opentubex.org). The apps need iOS or
+iPadOS 17.4 or newer.
 
-## Add the repository
+## Install
 
-Set up [SideStore](https://docs.sidestore.io/docs/installation/install), then
-scan the QR code or open **Browse → Sources → +** in SideStore and add this URL:
-
-<p align="center">
-  <img src="static/repository-qr.svg" width="320" height="320" alt="QR code to add the OpenTubeX source to SideStore">
-</p>
+[sidestore.opentubex.org](https://sidestore.opentubex.org) has a button and a QR
+code that add the source to SideStore. To add it by hand, open
+**Browse → Sources → +** in SideStore and enter this address:
 
 ```text
 https://sidestore.opentubex.org/source.json
 ```
 
-The main source includes both apps. To see only one channel, use
-[stable.json](https://sidestore.opentubex.org/stable.json) or
-[nightly.json](https://sidestore.opentubex.org/nightly.json) instead.
+The [iOS installation guide](https://opentubex.org/docs/installing/#ios--ipados-experimental)
+explains setup and the limits of free Apple Accounts.
 
-The app requires iOS or iPadOS 17.4 or newer. SideStore signs the unsigned IPA
-with your Apple Account. See the
-[iOS installation guide](https://opentubex.org/docs/installing/#ios--ipados-experimental)
-for device setup and signing requirements.
+## Channels
 
-## How publishing works
+| App               | Bundle ID                   | Contents           |
+| ----------------- | --------------------------- | ------------------ |
+| OpenTubeX         | `org.opentubex.app`         | The latest release |
+| OpenTubeX Nightly | `org.opentubex.app.nightly` | The latest nightly |
 
-The publish workflow downloads the unsigned iOS IPAs for the latest stable and
-nightly releases in `OpenTubeX/OpenTubeX`. It reads their app identity, version,
-build number, minimum OS version, and privacy permission descriptions, then
-generates the combined source and both channel-only sources. Each source links
-directly to the original IPA in the application repository's GitHub release.
+Both apps install separately with their own data. `source.json` lists both,
+and `stable.json` and `nightly.json` list one each.
 
-Stable uses `org.opentubex.app`; nightly uses `org.opentubex.app.nightly` so both
-can be installed on the same device. Missing channels or unexpected identities
-fail validation before deployment.
-The workflow does not modify IPAs or create GitHub releases.
+## Publishing
 
-The sources and landing page are deployed to GitHub Pages. Publishing runs on
-pushes to `main`, manual runs, and `opentubex-release` or `opentubex-nightly`
-repository dispatch events.
+When a release or nightly in
+[OpenTubeX/OpenTubeX](https://github.com/OpenTubeX/OpenTubeX) has a public
+unsigned IPA, it sends this repository an `opentubex-release` or
+`opentubex-nightly` dispatch with the tag. Pushes to `main` and manual runs also
+publish. The **Publish SideStore repository** workflow then:
 
-Stable and nightly release workflows in `OpenTubeX/OpenTubeX` notify this
-repository after release metadata and the unsigned IPA's public download become
-available. The readiness checks retry while metadata or downloads are missing.
-Nightly notifications run independently for each package repository, so an
-unavailable package for another platform does not delay SideStore.
+1. downloads the unsigned IPAs of the latest release and nightly;
+2. reads each app's bundle ID, version, build number, minimum OS version, and
+   privacy permission descriptions, and fails if a channel is missing or has an
+   unexpected bundle ID;
+3. writes the three sources, which link to the IPAs on OpenTubeX's GitHub
+   releases;
+4. deploys the sources with the landing page to GitHub Pages.
 
-The catalog icons live in `static/stable.png` and `static/nightly.png`. Keep
-both PNGs in sync with the app's branding, including the nightly wrench badge.
+The workflow does not change the IPAs. SideStore signs them on the device with
+the user's Apple Account.
+
+## Landing page
+
+The landing page is in `static/`. It loads the current versions and minimum OS
+version from `source.json`. `stable.png` and `nightly.png` are the app icons in
+the sources, so keep them in sync with the app's branding, including the
+nightly wrench badge. `style.css`, `site.js`, `mark.svg`, and `fonts/` are the
+same in every OpenTubeX package repository, so copy changes to them to the
+others.
 
 ## Maintainer setup
 
-Configure GitHub Pages to use GitHub Actions, set `sidestore.opentubex.org` as
-the custom domain, and add a DNS `CNAME` from that name to `opentubex.github.io`.
-The workflow uses the automatic `GITHUB_TOKEN` to read releases and deploy
-Pages; no Apple signing credentials or additional Actions secrets are required.
-The `PUSH_TOKEN` used by the OpenTubeX application repository must have write
-access to this repository so it can send release dispatches.
+- The workflow only uses the automatic `GITHUB_TOKEN`. It needs no Apple
+  credentials or other secrets.
+- GitHub Pages uses GitHub Actions as its source, with
+  `sidestore.opentubex.org` as the custom domain. Its DNS `CNAME` record points
+  to `opentubex.github.io`.
+- The `PUSH_TOKEN` secret in OpenTubeX/OpenTubeX needs write access to this
+  repository to send the dispatches.
 
-For local checks, install Python 3.11 or newer and GitHub CLI, authenticate
-with `gh auth login`, then run:
+## Tests
+
+The publish workflow runs the tests first. To build the sources locally, install
+Python 3.11 or newer and the GitHub CLI, sign in with `gh auth login`, and run:
 
 ```sh
 python -m unittest discover -s tests -v
 python scripts/publish.py
 ```
 
-Downloaded IPAs go into `incoming/`; the generated site goes into `site/`.
-Both directories are ignored by Git.
+The IPAs download to `incoming/` and the site is written to `site/`. Git ignores
+both.
